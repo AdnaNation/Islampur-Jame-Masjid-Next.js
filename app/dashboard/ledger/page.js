@@ -23,7 +23,8 @@ const MONTHS = [
   "ডিসে",
 ];
 
-const COLS = [14, 6, 6, 4.5, ...Array(11).fill(7), 5.5, 7, 9];
+// 19 columns: member details, 12 months, Tarabi, total, and remarks. Sum = 100%.
+const COLS = [15, 5, 5, 4, ...Array(12).fill(4.2), 5, 6, 9.6];
 
 const bn = (n) =>
   n
@@ -181,10 +182,12 @@ function LedgerView() {
                   <h2 className="mt-1 text-sm font-bold underline">
                     বার্ষিক চাঁদার তালিকা {yearBn} ইং
                   </h2>
-                  <p className="absolute bottom-0 right-0 text-sm">
-                    সর্বমোট আদায়:{" "}
-                    <span className="font-bold">৳ {bn(grand) || "০"}</span>
-                  </p>
+                  {grand > 0 && (
+                    <p className="absolute bottom-0 right-0 text-sm">
+                      সর্বমোট আদায়:{" "}
+                      <span className="font-bold">৳ {bn(grand)}</span>
+                    </p>
+                  )}
                   <p className="mt-1 text-sm">
                     বাড়ীর নাম: <span className="font-bold">{pg.home}</span>
                     {pg.totalPages > 1 && (
