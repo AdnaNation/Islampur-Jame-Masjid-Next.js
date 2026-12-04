@@ -17,6 +17,7 @@ import {
 const btn =
   "flex-1 rounded-lg py-2.5 text-sm font-semibold transition disabled:opacity-60";
 const DAY = 24 * 60 * 60 * 1000;
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const Sheet = ({ children, onClose, z = "z-50" }) => (
   <div
@@ -152,7 +153,6 @@ export default function RentDetailsModal({ shop, onClose }) {
   const dueInvalid = withDue && !(dueAmount > 0 && dueAmount <= prevDue);
   const total = monthlyAmt + (dueInvalid ? 0 : dueAmount);
   const noRate = rate <= 0;
-  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
   // ---- helpers ----
   const flash = (text, ok = true) => {
