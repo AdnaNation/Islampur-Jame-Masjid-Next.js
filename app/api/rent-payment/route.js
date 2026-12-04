@@ -55,6 +55,14 @@ async function createRentPayment(request) {
   const shop = await shopKeeperCollection.findOne({ _id });
   if (!shop) return bad("দোকানদার পাওয়া যায়নি", 404);
 
+  if (monthly) {
+    const rate = r2(Math.max(0, Number(shop.Rent) || 0));
+    const selected = new Set(monthly.months);
+    const targets = (shop.PayMonths || []).filter((m) => selected.has(m.monthName));
+    if (!rate || targets.length !== selected.size || targets.some((m) => m.status === "paid")) return bad("নির্বাচিত মাসের তথ্য সঠিক নয়");
+    const expected = r2(targets.reduce((sum, m) => sum + Math.max(0, rate - Math.max(0, Number(m.paidAmount) || 0)), 0));
+    if (Math.abs(expected - monthly.amount) > 0.009) return bad("নির্বাচিত মাসের বকেয়ার পরিমাণ বদলে গেছে — পেজ রিফ্রেশ করুন");
+  }
   const currentDue = Number(shop.Due) || 0;
   if (due && due.amount > currentDue)
     return bad("বকেয়ার চেয়ে বেশি টাকা নেওয়া যাবে না");
@@ -82,6 +90,7 @@ async function createRentPayment(request) {
       },
     };
     set["PayMonths.$[elem].status"] = "paid";
+    set["PayMonths.$[elem].paidAmount"] = r2(Math.max(0, Number(shop.Rent) || 0));
     options.arrayFilters = [{ "elem.monthName": { $in: monthly.months } }];
   }
   if (due) {
