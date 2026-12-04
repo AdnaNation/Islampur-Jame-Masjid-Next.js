@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { ObjectId } from "mongodb";
 import { getCollections } from "@/lib/mongodb";
-import { safeSms } from "@/lib/notify";
 import { dhakaYear } from "@/lib/rent";
-import { str } from "@/lib/validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,7 +75,7 @@ async function run(request) {
         if (!updated.modifiedCount) throw new Error("Shopkeeper changed during monthly advance allocation");
 
         const now = new Date();
-        const paymentId = new (await import("mongodb")).ObjectId();
+        const paymentId = new ObjectId();
         await rentPaymentCollection.insertOne({
           _id: paymentId, shopId: String(shop._id), name: shop.NameBn || shop.Name || "",
           createdAt: now, year, type: "AdvanceUse", fee: used, months: [monthName],
@@ -88,7 +87,6 @@ async function run(request) {
           source: "monthly-rent-advance", advanceLeft: r2(balance - used), lotUses, at: now,
         }, { session });
         processed++;
-        await safeSms(str(shop.Number, 20), `আপনার ${monthName} মাসের দোকান ভাড়া বাবদ অগ্রিম থেকে ৳${used} সমন্বয় করা হয়েছে। অবশিষ্ট অগ্রিম ৳${r2(balance - used)}। -ইসলামপুর জামে মসজিদ`).catch(() => {});
       });
     } catch (error) {
       failed++;
