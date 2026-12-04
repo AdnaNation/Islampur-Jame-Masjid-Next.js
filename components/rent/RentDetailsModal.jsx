@@ -279,7 +279,7 @@ export default function RentDetailsModal({ shop, onClose }) {
     );
 
   const canRevert = (p) =>
-    !p.reverted &&
+    ["Monthly", "Due"].includes(p.type) && !p.reverted &&
     p.year === dhakaYear() &&
     Date.now() - new Date(p.createdAt).getTime() <= DAY;
 
@@ -347,7 +347,7 @@ export default function RentDetailsModal({ shop, onClose }) {
               <div><p className="text-xs text-emerald-800">অগ্রিম ব্যালেন্স</p><p className="text-lg font-bold text-emerald-900">৳{fmt(s.Advance || 0)}</p></div>
               <div className="flex flex-col gap-1">
                 <button onClick={() => { setAdvanceInput(""); setDialog({ type: "advanceDeposit" }); }} className="rounded-md bg-[#0f3d2e] px-3 py-1.5 text-xs font-semibold text-white">অগ্রিম গ্রহণ</button>
-                {Number(s.Advance || 0) > 0 && <button onClick={() => { setAdvanceMonth(unpaidAll[0] || ""); setAdvanceUseInput(""); setDialog({ type: "advanceUse" }); }} className="rounded-md border border-emerald-700 px-3 py-1.5 text-xs font-semibold text-emerald-900">অগ্রিম সমন্বয়</button>}
+                {Number(s.Advance || 0) > 0 && unpaidAll.length > 0 && <button onClick={() => { setAdvanceMonth(unpaidAll[0] || ""); setAdvanceUseInput(""); setDialog({ type: "advanceUse" }); }} className="rounded-md border border-emerald-700 px-3 py-1.5 text-xs font-semibold text-emerald-900">অগ্রিম সমন্বয়</button>}
               </div>
             </div>
           </div>
