@@ -58,6 +58,15 @@ async function createRentPayment(request) {
   const currentDue = Number(shop.Due) || 0;
   if (due && due.amount > currentDue)
     return bad("বকেয়ার চেয়ে বেশি টাকা নেওয়া যাবে না");
+  const payable = r2((monthly?.amount || 0) + (due?.amount || 0));
+  const receivedAmount = body.receivedAmount == null ? payable : money(body.receivedAmount);
+  if (!receivedAmount || receivedAmount + 0.009 < payable)
+    return bad("প্রাপ্ত টাকা নির্বাচিত ভাড়ার চেয়ে কম হতে পারবে না");
+  const excess = r2(receivedAmount - payable);
+  const oldAdvance = r2(Math.max(0, Number(shop.Advance) || 0));
+  const advanceId = excess > 0 ? new ObjectId() : null;
+  const oldLots = Array.isArray(shop.AdvanceLots) ? shop.AdvanceLots : [];
+  const nextLots = excess > 0 ? [...oldLots, { paymentId: advanceId.toString(), amount: excess, remaining: excess, receivedAt: actionTime(request) }] : oldLots;
 
   // One atomic update. It only matches while none of the chosen months is paid
   // yet (and the due is still what we just read), so the same money can never
@@ -78,6 +87,11 @@ async function createRentPayment(request) {
   if (due) {
     filter.Due = shop.Due ?? null;
     set.Due = r2(currentDue - due.amount);
+  }
+  filter.Advance = shop.Advance ?? { $exists: false };
+  if (excess > 0) {
+    set.Advance = r2(oldAdvance + excess);
+    set.AdvanceLots = nextLots;
   }
   const upd = await shopKeeperCollection.updateOne(
     filter,
@@ -126,6 +140,17 @@ async function createRentPayment(request) {
     });
     parts.push(`বকেয়া দোকান ভাড়া বাবদ ৳${due.amount}`);
   }
+  if (excess > 0) {
+    await rentPaymentCollection.insertOne({
+      _id: advanceId,
+      ...base,
+      type: "Advance",
+      fee: excess,
+      remaining: excess,
+    });
+    slipItems.push({ type: "RentAdvance", amount: excess, paymentId: advanceId });
+    parts.push(`অগ্রিম দোকান ভাড়া বাবদ ৳${excess}`);
+  }
 
   const slipId = await createPaySlip({
     userId: shopId,
@@ -136,7 +161,7 @@ async function createRentPayment(request) {
   });
 
   const joined = parts.length > 1 ? `${parts[0]} ও ${parts[1]}` : parts[0];
-  const total = (monthly?.amount || 0) + (due?.amount || 0);
+  const total = receivedAmount;
   const sms = `আপনি ${joined} পরিশোধ করেছেন। -ইসলামপুর জামে মসজিদ।${
     slipId ? `\nislampurjamemasjid.org/pay-slip/${slipId}` : ""
   }`;
@@ -152,7 +177,7 @@ async function createRentPayment(request) {
     });
   }
 
-  return NextResponse.json({ success: true, slipId });
+  return NextResponse.json({ success: true, slipId, receivedAmount, advanceAdded: excess, advanceBalance: r2(oldAdvance + excess) });
 }
 
 // sign-in check comes first: nobody anonymous may touch the idempotency store
