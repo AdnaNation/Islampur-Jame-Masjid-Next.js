@@ -95,6 +95,10 @@ export default function RentDetailsModal({ shop, onClose }) {
   const [withDue, setWithDue] = useState(false);
   const [dueInput, setDueInput] = useState("");
   const [payDueInput, setPayDueInput] = useState("");
+  const [receivedInput, setReceivedInput] = useState("");
+  const [advanceInput, setAdvanceInput] = useState("");
+  const [advanceMonth, setAdvanceMonth] = useState("");
+  const [advanceUseInput, setAdvanceUseInput] = useState("");
   const [dialog, setDialog] = useState(null);
   const [showBreak, setShowBreak] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -179,12 +183,13 @@ export default function RentDetailsModal({ shop, onClose }) {
   };
 
   // one request for everything: a single month, many months, an old due, or a mix
-  const submitPayment = (payload, amount) =>
+  const submitPayment = (payload, amount, received = amount) =>
     run(async () => {
       const res = await axiosPublic.post("/rent-payment", {
         shopId: s._id,
         name: s.NameBn,
         ...payload,
+        receivedAmount: received,
       });
       // the server sends the SMS; the WhatsApp receipt is sent from here
       // (offline: the server sends it itself when the payment syncs)
@@ -192,7 +197,7 @@ export default function RentDetailsModal({ shop, onClose }) {
         axiosPublic
           .post("/whatsapp/payment", {
             to: s.Number,
-            total_amount: amount,
+            total_amount: received,
             slipId: res.data.slipId,
           })
           .catch(() => {});
@@ -213,15 +218,34 @@ export default function RentDetailsModal({ shop, onClose }) {
   };
 
   const payAll = () => {
-    if (total <= 0 || dueInvalid) return;
+    const received = Number(receivedInput || 0);
+    if (total <= 0 || dueInvalid || received < total) return flash("প্রাপ্ত টাকা মোট ভাড়ার সমান বা বেশি হতে হবে", false);
     return submitPayment(
       {
         monthly: months.length ? { months, amount: monthlyAmt } : null,
         due: dueAmount > 0 ? { amount: dueAmount } : null,
       },
       total,
+      received,
     );
   };
+
+  const receiveAdvance = () => run(async () => {
+    const amount = Number(advanceInput || 0);
+    if (!(amount > 0)) return flash("সঠিক অগ্রিমের পরিমাণ দিন", false);
+    await axiosPublic.post("/rent-advance", { shopId: s._id, amount });
+    setAdvanceInput("");
+    done("অগ্রিম গ্রহণ করা হয়েছে");
+  });
+
+  const useAdvance = () => run(async () => {
+    const amount = Number(advanceUseInput || 0);
+    if (!advanceMonth || !(amount > 0)) return flash("মাস ও টাকার পরিমাণ দিন", false);
+    await axiosPublic.patch("/rent-advance", { shopId: s._id, month: advanceMonth, amount });
+    setAdvanceUseInput("");
+    setAdvanceMonth("");
+    done("অগ্রিম সমন্বয় করা হয়েছে");
+  });
 
   const saveShop = (e) => {
     e.preventDefault();
@@ -259,6 +283,8 @@ export default function RentDetailsModal({ shop, onClose }) {
     month: () => payMonth(dialog?.month),
     due: payDue,
     all: payAll,
+    advanceDeposit: receiveAdvance,
+    advanceUse: useAdvance,
     revert,
   }[dialog?.type];
   const checkbox = "h-4 w-4 accent-[#2f7d57]";
@@ -310,6 +336,18 @@ export default function RentDetailsModal({ shop, onClose }) {
             onClick={prev ? undefined : () => setShowBreak((v) => !v)}
           />
         </div>
+
+        {!prev && (
+          <div className="mx-4 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div><p className="text-xs text-emerald-800">অগ্রিম ব্যালেন্স</p><p className="text-lg font-bold text-emerald-900">৳{fmt(s.Advance || 0)}</p></div>
+              <div className="flex flex-col gap-1">
+                <button onClick={() => { setAdvanceInput(""); setDialog({ type: "advanceDeposit" }); }} className="rounded-md bg-[#0f3d2e] px-3 py-1.5 text-xs font-semibold text-white">অগ্রিম গ্রহণ</button>
+                {Number(s.Advance || 0) > 0 && <button onClick={() => { setAdvanceMonth(unpaidAll[0] || ""); setAdvanceUseInput(""); setDialog({ type: "advanceUse" }); }} className="rounded-md border border-emerald-700 px-3 py-1.5 text-xs font-semibold text-emerald-900">অগ্রিম সমন্বয়</button>}
+              </div>
+            </div>
+          </div>
+        )}
 
         {showBreak && !prev && (
           <p className="p-3 mx-4 mt-2 text-sm leading-6 rounded-lg bg-slate-50 text-slate-700">
@@ -445,7 +483,11 @@ export default function RentDetailsModal({ shop, onClose }) {
                       >
                         {p.type === "Monthly"
                           ? `ভাড়া: ${monthsBn(p.months)}`
-                          : "বকেয়া ভাড়া"}
+                          : p.type === "Advance"
+                            ? "অগ্রিম গ্রহণ"
+                            : p.type === "AdvanceUse"
+                              ? `অগ্রিম সমন্বয়: ${monthsBn(p.months)}`
+                              : "বকেয়া ভাড়া"}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {dateTimeBn(p.createdAt)}
@@ -487,7 +529,7 @@ export default function RentDetailsModal({ shop, onClose }) {
             </span>
             <button
               disabled={dueInvalid}
-              onClick={() => setDialog({ type: "all" })}
+              onClick={() => { setReceivedInput(String(total)); setDialog({ type: "all" }); }}
               className="rounded-lg bg-[#0f3d2e] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               সব পেইড?
@@ -546,7 +588,11 @@ export default function RentDetailsModal({ shop, onClose }) {
             </form>
           ) : (
             <div className="p-5 space-y-4 text-sm text-center">
-              {dialog.type === "all" ? (
+              {dialog.type === "advanceDeposit" ? (
+                <div className="space-y-2"><p className="font-semibold">কত টাকা অগ্রিম গ্রহণ করছেন?</p><input type="number" min="1" value={advanceInput} onChange={(e) => setAdvanceInput(e.target.value)} placeholder="টাকার পরিমাণ" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-center" /></div>
+              ) : dialog.type === "advanceUse" ? (
+                <div className="space-y-2"><p className="font-semibold">কোন মাসের ভাড়ায় অগ্রিম সমন্বয় করবেন?</p><select value={advanceMonth} onChange={(e) => setAdvanceMonth(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">{unpaidAll.map((m) => <option key={m} value={m}>{BN_MONTHS[m] || m}</option>)}</select><p className="text-xs text-slate-500">সর্বোচ্চ অগ্রিম: ৳{fmt(s.Advance || 0)}</p><input type="number" min="1" max={s.Advance || 0} value={advanceUseInput} onChange={(e) => setAdvanceUseInput(e.target.value)} placeholder="সমন্বয়ের পরিমাণ" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-center" /></div>
+              ) : dialog.type === "all" ? (
                 <div className="space-y-0.5">
                   {months.length > 0 && (
                     <p>
@@ -554,10 +600,10 @@ export default function RentDetailsModal({ shop, onClose }) {
                     </p>
                   )}
                   {dueAmount > 0 && <p>বকেয়ার ৳{fmt(dueAmount)} টাকা</p>}
-                  <p className="pt-2 mt-1 font-semibold border-t">
-                    মোট ৳{fmt(total)} টাকা ভাড়া দেয়ার ব্যাপারটা আপনি কি
-                    নিশ্চিত?
-                  </p>
+                  <p className="pt-2 mt-1 font-semibold border-t">মোট বকেয়া ৳{fmt(total)} টাকা। কত টাকা গ্রহণ করছেন?</p>
+                  <input type="number" min={total} value={receivedInput} onChange={(e) => setReceivedInput(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-center text-lg font-bold" />
+                  {Number(receivedInput || 0) > total && <p className="text-xs font-semibold text-emerald-700">অগ্রিম হিসেবে জমা হবে: ৳{fmt(Number(receivedInput) - total)}</p>}
+                  <p className="text-xs text-slate-500">প্রাপ্ত টাকা ভাড়ার চেয়ে বেশি হলে অতিরিক্ত অংশ অগ্রিম থাকবে।</p>
                 </div>
               ) : dialog.type === "due" ? (
                 <>
@@ -575,7 +621,11 @@ export default function RentDetailsModal({ shop, onClose }) {
                 <p className="leading-6">
                   {dialog.payment.type === "Monthly"
                     ? monthsBn(dialog.payment.months)
-                    : "বকেয়া ভাড়া"}{" "}
+                    : dialog.payment.type === "Advance"
+                      ? "অগ্রিম গ্রহণ"
+                      : dialog.payment.type === "AdvanceUse"
+                        ? `অগ্রিম সমন্বয় ${monthsBn(dialog.payment.months)}`
+                        : "বকেয়া ভাড়া"}{" "}
                   — ৳{fmt(dialog.payment.fee)} এর এই পেমেন্টটি বাতিল করবেন?
                   <br />
                   <span className="text-xs text-slate-500">
