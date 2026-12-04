@@ -24,6 +24,7 @@ export async function PATCH(request, { params }) {
   });
   if (!payment) return bad("পেমেন্ট পাওয়া যায়নি", 404);
   if (payment.reverted) return bad("এই পেমেন্ট আগেই বাতিল করা হয়েছে", 409);
+  if (!["Monthly", "Due"].includes(payment.type)) return bad("এই ধরনের অগ্রিম এন্ট্রি সরাসরি বাতিল করা যাবে না", 400);
 
   const paidAt = new Date(payment.createdAt).getTime();
   if (Number.isNaN(paidAt) || Date.now() - paidAt > REVERT_WINDOW_MS)

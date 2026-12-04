@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/monthly-advance",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/monthly-rent-advance",
+      "schedule": "0 18 * * *"
     }
   ]
 }
