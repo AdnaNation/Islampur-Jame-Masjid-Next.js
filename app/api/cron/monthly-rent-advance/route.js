@@ -33,9 +33,10 @@ async function run(request) {
     const session = client.startSession();
     try {
       await session.withTransaction(async () => {
-        const useId = `rent-monthly:${year}:${month}:${String(item._id)}`;
+        const shopSnapshot = await shopKeeperCollection.findOne({ _id: item._id }, { session });
+        const useId = `rent-monthly:${year}:${month}:${String(item._id)}:${r2(shopSnapshot?.Advance || 0)}:${r2(shopSnapshot?.PayMonths?.find((m) => m.monthName === monthName)?.paidAmount || 0)}`;
         if (await advanceUseCollection.findOne({ _id: useId }, { session })) { skipped++; return; }
-        const shop = await shopKeeperCollection.findOne({ _id: item._id }, { session });
+        const shop = shopSnapshot;
         if (!shop) { skipped++; return; }
         const balance = r2(Math.max(0, Number(shop.Advance) || 0));
         const rate = r2(Math.max(0, Number(shop.Rent) || 0));
