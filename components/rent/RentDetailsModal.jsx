@@ -144,14 +144,15 @@ export default function RentDetailsModal({ shop, onClose }) {
   const { rate, unpaidNow, monthsAmt, prevDue, total: totalDue } = rentDue(s);
   const pm = s.PayMonths || [];
   const unpaidAll = pm
-    .filter((m) => m.status === "unpaid")
+    .filter((m) => m.status !== "paid")
     .map((m) => m.monthName);
 
-  const monthlyAmt = months.length * rate;
+  const monthlyAmt = r2(months.reduce((sum, name) => { const m = pm.find((item) => item.monthName === name); return sum + Math.max(0, rate - Math.max(0, Number(m?.paidAmount) || 0)); }, 0));
   const dueAmount = withDue ? Number(dueInput || 0) : 0;
   const dueInvalid = withDue && !(dueAmount > 0 && dueAmount <= prevDue);
   const total = monthlyAmt + (dueInvalid ? 0 : dueAmount);
   const noRate = rate <= 0;
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
   // ---- helpers ----
   const flash = (text, ok = true) => {
@@ -208,8 +209,11 @@ export default function RentDetailsModal({ shop, onClose }) {
       done(res?.data?.queued ? QUEUED_TEXT : "পরিশোধ সম্পন্ন হয়েছে");
     });
 
-  const payMonth = (monthName) =>
-    submitPayment({ monthly: { months: [monthName], amount: rate } }, rate);
+  const payMonth = (monthName) => {
+    const target = pm.find((m) => m.monthName === monthName);
+    const amount = r2(Math.max(0, rate - Math.max(0, Number(target?.paidAmount) || 0)));
+    return submitPayment({ monthly: { months: [monthName], amount } }, amount);
+  };
 
   const payDue = () => {
     const amt = Number(payDueInput);
