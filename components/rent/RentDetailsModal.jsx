@@ -353,6 +353,20 @@ export default function RentDetailsModal({ shop, onClose }) {
           </div>
         )}
 
+        {!prev && totalDue > 0 && s.Number && (
+          <button
+            onClick={() => run(async () => {
+              const message = `আসসালামু আলাইকুম। ${s.NameBn}-এর দোকান ভাড়ার মোট বকেয়া ৳${fmt(totalDue)}। অনুগ্রহ করে বকেয়া পরিশোধ করুন। -ইসলামপুর জামে মসজিদ`;
+              await axiosPublic.post("/sms", { number: s.Number, message });
+              flash("বকেয়ার SMS পাঠানো হয়েছে");
+            })}
+            disabled={busy}
+            className="mx-4 mt-3 w-[calc(100%-2rem)] rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 disabled:opacity-60"
+          >
+            বকেয়ার SMS রিমাইন্ডার পাঠান
+          </button>
+        )}
+
         {showBreak && !prev && (
           <p className="p-3 mx-4 mt-2 text-sm leading-6 rounded-lg bg-slate-50 text-slate-700">
             আগের বছরের: ৳{fmt(prevDue)}
@@ -401,7 +415,7 @@ export default function RentDetailsModal({ shop, onClose }) {
                   canPay={!prev && !noRate}
                   onPay={() => setDialog({ type: "month", month: m.monthName })}
                 >
-                  {!prev && !noRate && m.status === "unpaid" && (
+                  {!prev && !noRate && m.status !== "paid" && (
                     <input
                       type="checkbox"
                       className={checkbox}
