@@ -24,6 +24,8 @@ export async function POST(request) {
     Number: str(b.Number, 20),
     Rent: num(b.Rent, 0) ?? 0,
     Due: num(b.Due) ?? 0,
+    Advance: 0,
+    AdvanceLots: [],
     PayMonths: MONTHS.map((monthName) => ({
       monthName,
       status: paid.has(monthName) ? "paid" : "unpaid",
