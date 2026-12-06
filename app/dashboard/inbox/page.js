@@ -92,6 +92,11 @@ const InboxPage = () => {
     placeholderData: keepPreviousData,
   });
 
+  useEffect(() => {
+    const requestedWaId = new URLSearchParams(window.location.search).get("waId");
+    if (requestedWaId) setSelectedId(requestedWaId);
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return conversations;
