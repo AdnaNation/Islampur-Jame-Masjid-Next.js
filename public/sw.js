@@ -246,3 +246,31 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  event.waitUntil(self.registration.showNotification(data.title || "ইসলামপুর জামে মসজিদ", {
+    body: data.body || "নতুন WhatsApp মেসেজ এসেছে",
+    icon: "/pwa/icon-192.png",
+    badge: "/pwa/icon-192.png",
+    tag: data.tag || "masjid-whatsapp",
+    renotify: true,
+    data: { url: data.url || "/dashboard/inbox" },
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/dashboard/inbox", self.location.origin).href;
+  event.waitUntil((async () => {
+    const openWindows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of openWindows) {
+      if (client.url.startsWith(self.location.origin)) {
+        await client.focus();
+        if (client.navigate) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
+});
