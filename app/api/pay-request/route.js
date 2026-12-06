@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import { formatMonthRange } from "@/lib/monthRange";
 import { bad, isId, isMonthList, money, str } from "@/lib/validate";
+import { sendAdminPush } from "@/lib/pushNotifications";
 
 const TRX_RE = /^[A-Za-z0-9\-_/.]{4,40}$/;
 const SENDER_RE = /^[0-9+\-\s]{5,25}$/;
@@ -117,6 +118,20 @@ export async function POST(request) {
   };
 
   const result = await bkashRequestCollection.insertOne(doc);
+
+  // Notify admins only after the pending request has been persisted successfully.
+  const paymentParts = [
+    monthly && `মাসিক ৳${monthly.amount}`,
+    tarabi && `তারাবী ৳${tarabi.amount}`,
+    due && `বকেয়া ৳${due.amount}`,
+  ].filter(Boolean).join(", ");
+  await sendAdminPush({
+    title: "নতুন পেমেন্ট রিকোয়েস্ট",
+    body: `${doc.name || "একজন সদস্য"} · ৳${totalAmount} · ${paymentParts} · ${doc.method.toUpperCase()} · TrxID: ${trxID}`,
+    url: "/dashboard/payment-requests",
+    tag: `payment-request-${result.insertedId}`,
+  });
+
   return NextResponse.json(result);
 }
 
