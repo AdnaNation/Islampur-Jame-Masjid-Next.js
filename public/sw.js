@@ -33,6 +33,7 @@ const API_SKIP = [
   "/api/auth/logout",
   "/api/health",
   "/api/whatsapp",
+  "/api/push",
   "/api/sms-db",
   "/api/notices/files",
   "/api/admins",
