@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   MdArrowBack,
@@ -74,8 +73,6 @@ const Avatar = ({ c }) => (
 
 const InboxPage = () => {
   const axiosPublic = useAxiosPublic();
-  const searchParams = useSearchParams();
-  const requestedWaId = searchParams.get("waId");
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -96,8 +93,9 @@ const InboxPage = () => {
   });
 
   useEffect(() => {
+    const requestedWaId = new URLSearchParams(window.location.search).get("waId");
     if (requestedWaId) setSelectedId(requestedWaId);
-  }, [requestedWaId]);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
