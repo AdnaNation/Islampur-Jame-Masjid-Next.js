@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { getCollections } from "@/lib/mongodb";
+import { sendWhatsAppPush } from "@/lib/pushNotifications";
 
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const FB_TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
@@ -409,6 +410,7 @@ export async function POST(req) {
           },
           { upsert: true },
         );
+        await sendWhatsAppPush({ waId: from, name: value?.contacts?.[0]?.profile?.name || convDoc?.name || "", text: displayText });
       } catch (e) {
         console.error("WA save failed", e);
       }
@@ -447,6 +449,7 @@ export async function POST(req) {
         },
         { upsert: true },
       );
+      await sendWhatsAppPush({ waId: from, name: value?.contacts?.[0]?.profile?.name || "", text: displayText });
     } catch (e) {
       console.error("WA save failed", e);
     }
