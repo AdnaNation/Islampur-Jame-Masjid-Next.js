@@ -246,20 +246,30 @@ function LedgerView() {
                               </div>
                             </td>
                             <td className={td}>{bn(x.previousDue)}</td>
-                            <td className={td}>{bn(x.dueRepaid)}</td>
+                            <td className={td}><div className="flex flex-col items-center justify-center leading-tight">{bn(x.dueRepaid)}{x.dueDates?.length > 0 && <span className="text-[7px] font-normal text-slate-500">{x.dueDates.join(", ")}</span>}</div></td>
                             <td className={td}>{bn(x.rate)}</td>
                             {x.months.map((v, idx) => (
                               <td key={idx} className={td}>
-                                {bn(v)}
+                                <div className="flex flex-col items-center justify-center leading-tight">
+                                  {bn(v)}
+                                  {x.monthDates?.[idx]?.length > 0 && (
+                                    <span className="text-[7px] font-normal text-slate-500">
+                                      {x.monthDates[idx].join(", ")}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                             ))}
-                            <td className={td}>{bn(x.tarabi)}</td>
+                            <td className={td}><div className="flex flex-col items-center justify-center leading-tight">{bn(x.tarabi)}{x.tarabiDates?.length > 0 && <span className="text-[7px] font-normal text-slate-500">{x.tarabiDates.join(", ")}</span>}</div></td>
                             <td className={`${td} font-bold`}>{bn(total)}</td>
                             <td className={`${td} text-left`}>
                               {x.advancePaid > 0 || x.advanceUsed > 0 || x.advanceBalance > 0 ? (
                                 <div className="flex flex-col justify-center gap-0.5 text-[9px] leading-tight font-medium">
                                   {x.advancePaid > 0 && (
-                                    <span className="text-emerald-700">জমা: ৳{bn(x.advancePaid)}</span>
+                                    <span className="text-emerald-700">
+                                      জমা: ৳{bn(x.advancePaid)}
+                                      {x.advanceDates?.length > 0 && <span className="block text-[7px] font-normal text-slate-500">{x.advanceDates.join(", ")}</span>}
+                                    </span>
                                   )}
                                   {x.advanceUsed > 0 && (
                                     <span className="text-blue-700">সমন্বয়: ৳{bn(x.advanceUsed)}</span>
