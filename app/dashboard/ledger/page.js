@@ -255,7 +255,21 @@ function LedgerView() {
                             ))}
                             <td className={td}>{bn(x.tarabi)}</td>
                             <td className={`${td} font-bold`}>{bn(total)}</td>
-                            <td className={`${td} text-left`}></td>
+                            <td className={`${td} text-left`}>
+                              {x.advancePaid > 0 || x.advanceUsed > 0 || x.advanceBalance > 0 ? (
+                                <div className="flex flex-col justify-center gap-0.5 text-[9px] leading-tight font-medium">
+                                  {x.advancePaid > 0 && (
+                                    <span className="text-emerald-700">জমা: ৳{bn(x.advancePaid)}</span>
+                                  )}
+                                  {x.advanceUsed > 0 && (
+                                    <span className="text-blue-700">সমন্বয়: ৳{bn(x.advanceUsed)}</span>
+                                  )}
+                                  {x.advanceBalance > 0 && (
+                                    <span className="text-amber-700">বর্তমান অগ্রিম: ৳{bn(x.advanceBalance)}</span>
+                                  )}
+                                </div>
+                              ) : null}
+                            </td>
                           </tr>
                         );
                       })}
