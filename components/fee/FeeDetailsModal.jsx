@@ -349,7 +349,7 @@ export default function FeeDetailsModal({ user, isAdmin, tarabiOn, onClose }) {
       const res = await axiosPublic.patch(`/editFee/${u._id}`, {
         FeeRate: f.get("FeeRate"),
         TarabiFee: f.get("Tarabi"),
-        DueFee: f.get("Due"),
+        DueFee: f.get("Due") ?? "0",
       });
       if (res.data.queued || res.data.modifiedCount > 0)
         done(res.data.queued ? QUEUED_TEXT : "চাঁদা সেইভ করা হয়েছে"); // saveUser: "সেইভ করা হয়েছে"
@@ -629,7 +629,7 @@ export default function FeeDetailsModal({ user, isAdmin, tarabiOn, onClose }) {
                   <Field
                     label="আগের বকেয়া চাঁদা"
                     name="Due"
-                    defaultValue={u.Due}
+                    defaultValue={u.Due ?? u.DueFee ?? 0}
                   />
                 </>
               ) : (
