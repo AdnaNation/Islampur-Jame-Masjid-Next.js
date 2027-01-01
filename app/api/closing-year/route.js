@@ -23,6 +23,10 @@ export async function PATCH(request) {
       return NextResponse.json({ error: "বছর বন্ধের তথ্য পাওয়া যায়নি" }, { status: 409 });
     }
 
+    const toNum = (field) => ({
+      $convert: { input: field, to: "double", onError: 0, onNull: 0 },
+    });
+
     const result = await userCollection.updateMany({ closedYear: { $ne: closingYear } }, [
       {
         $set: {
@@ -42,7 +46,7 @@ export async function PATCH(request) {
                           { $eq: ["$this.status", "partial"] },
                           {
                             $cond: [
-                              { $gt: [{ $toDouble: "$FeeRate" }, 0] },
+                              { $gt: [toNum("$FeeRate"), 0] },
                               {
                                 $divide: [
                                   {
@@ -50,13 +54,13 @@ export async function PATCH(request) {
                                       0,
                                       {
                                         $subtract: [
-                                          { $toDouble: "$FeeRate" },
+                                          toNum("$FeeRate"),
                                           { $convert: { input: "$this.paidAmount", to: "double", onError: 0, onNull: 0 } },
                                         ],
                                       },
                                     ],
                                   },
-                                  { $toDouble: "$FeeRate" },
+                                  toNum("$FeeRate"),
                                 ],
                               },
                               0,
@@ -92,9 +96,9 @@ export async function PATCH(request) {
                   ],
                 },
                 {
-                  $multiply: [{ $toDouble: "$FeeRate" }, "$unpaidCount"],
+                  $multiply: [toNum("$FeeRate"), "$unpaidCount"],
                 },
-                { $toDouble: "$Due" },
+                toNum("$Due"),
               ],
             },
           },
@@ -115,9 +119,9 @@ export async function PATCH(request) {
                 ],
               },
               {
-                $multiply: [{ $toDouble: "$FeeRate" }, "$unpaidCount"],
+                $multiply: [toNum("$FeeRate"), "$unpaidCount"],
               },
-              { $toDouble: "$Due" },
+              toNum("$Due"),
             ],
           },
         },
@@ -126,7 +130,7 @@ export async function PATCH(request) {
         $set: {
           PayMonths: {
             $map: {
-              input: "$PayMonths",
+              input: { $ifNull: ["$PayMonths", []] },
               as: "month",
               in: {
                 monthName: "$$month.monthName",
