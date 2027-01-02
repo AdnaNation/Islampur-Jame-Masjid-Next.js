@@ -245,7 +245,7 @@ function LedgerView() {
                                 </div>
                               </div>
                             </td>
-                            <td className={td}>{bn(x.previousDue)}</td>
+                            <td className={td}>{bn(x.Due)}</td>
                             <td className={td}><div className="flex flex-col items-center justify-center leading-tight">{bn(x.dueRepaid)}{x.dueDates?.length > 0 && <span className="text-[7px] font-normal text-slate-500">{x.dueDates.join(", ")}</span>}</div></td>
                             <td className={td}>{bn(x.rate)}</td>
                             {x.months.map((v, idx) => (
